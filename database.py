@@ -1,8 +1,14 @@
 from sqlmodel import create_engine, Session, SQLModel
 from typing import Annotated
 from fastapi import Depends
+from dotenv import load_dotenv
+import os
 
-engine = create_engine("postgresql+psycopg2://scott:12345@localhost/mydatabase")
+load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+engine = create_engine(DATABASE_URL)
 
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
