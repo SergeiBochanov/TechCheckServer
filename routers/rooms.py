@@ -63,7 +63,7 @@ async def join_room(code: str, user_id: int, session: SessionDep):
     if not assigned_path:
         raise HTTPException(status_code=500, detail="Не удалось назначить вариант")
 
-    return FileResponse(path=assigned_path, media_type="application/pdf")
+    return {"ok": True, "task": FileResponse(path=assigned_path, media_type="application/pdf")}
 
 @router.delete("/rooms/{room_id}")
 async def delete_room(code: str, session: SessionDep):
