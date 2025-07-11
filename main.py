@@ -16,6 +16,7 @@ uploads_path = Path.cwd() / "uploads"
 uploads_path.mkdir(parents=True, exist_ok=True)
 
 app.mount("/uploads", StaticFiles(directory=str(uploads_path)), name="uploads")
+print(Path("/opt/render/project/src/uploads/5/rgr_ml_task.pdf").exists())
 
 app.include_router(users.router)
 app.include_router(attendance.router)
