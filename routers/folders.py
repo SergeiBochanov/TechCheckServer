@@ -16,6 +16,13 @@ async def create_folder(folder: CreateFolder, session: SessionDep):
     session.refresh(folder)
     return folder
 
+@router.get("/folders/{owner_id}/{name}")
+async def find_folder(owner_id: int, name: str, session: SessionDep):
+    result = session.exec(select(Folder).where(Folder.owner_id == owner_id, Folder.name == name)).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Folder not found")
+    return result
+
 @router.get("/folders/{folder_id}/contents")
 async def get_folder_contents(folder_id: int, session: SessionDep):
     folder = session.get(Folder, folder_id)

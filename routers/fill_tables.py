@@ -21,6 +21,13 @@ async def add_subject(subject: AddItemName, session: SessionDep):
     session.refresh(new_subject)
     return new_subject
 
+@router.get("/subject/{name}")
+async def get_subject(name: str, session: SessionDep):
+    result = session.exec(select(Subject).where(Subject.name == name)).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Такого предмета нет")
+    return result
+
 @router.post("/add/group")
 async def add_group(group: AddItemName, session: SessionDep):
     existing_group = session.exec(select(Group).where(Group.name == group.name)).first()

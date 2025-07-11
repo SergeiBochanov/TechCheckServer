@@ -25,13 +25,6 @@ async def create_room(data: CreateRoom, session: SessionDep):
     session.refresh(room)
     return room
 
-# @router.get("/rooms/{code}")
-# async def join_room(code: str, session: SessionDep):
-#     room = session.exec(select(Room).where(Room.code == code)).first()
-#     if not room:
-#         raise HTTPException(status_code=404, detail="Комната не найдена")
-#     return room
-
 @router.get("/rooms/{code}/{user_id}")
 async def join_room(code: str, user_id: int, session: SessionDep):
     room = session.exec(select(Room).where(Room.code == code)).first()
