@@ -7,6 +7,7 @@ from models import Room, User, UserRole, Attendance, File
 from auth import generate_room_code
 from datetime import date
 from assign_variants import assign_tasks
+from pathlib import Path
 
 router = APIRouter()
 
@@ -62,8 +63,8 @@ async def join_room(code: str, user_id: int, session: SessionDep):
 
     if not assigned_path:
         raise HTTPException(status_code=500, detail="Не удалось назначить вариант")
-
-    return {"ok": True, "task": FileResponse(path=assigned_path, media_type="application/pdf")}
+    
+    return {"ok": True, "path": f"/uploads/{room.folder_id}/{Path(assigned_path).name}"}
 
 @router.delete("/rooms/{room_id}")
 async def delete_room(code: str, session: SessionDep):
