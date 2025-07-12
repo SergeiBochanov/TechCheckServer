@@ -15,18 +15,11 @@ async def create_folder(folder: CreateFolder, session: SessionDep):
     session.refresh(folder)
     return folder
 
-@router.get("/folders/{owner_id}/{name}")
-async def find_folder(owner_id: int, name: str, session: SessionDep):
-    result = session.exec(select(Folder).where(Folder.owner_id == owner_id, Folder.name == name)).first()
-    if not result:
-        raise HTTPException(status_code=404, detail="Folder not found")
-    return result
-
-@router.get("/folders/{folder_id}/contents")
+@router.get("/folders/contents/{folder_id}")
 async def get_folder_contents(folder_id: int, session: SessionDep):
-    folder = session.get(Folder, folder_id)
+    folder = session.exec(select(Folder).where(Folder.id == folder_id)).first()
     if not folder:
-        raise HTTPException(status_code=404, detail="Папка не найдена")
+        raise HTTPException(status_code=404, detail="Folder not found")
 
     files = session.exec(select(File).where(File.folder_id == folder_id)).all()
     subfolders = session.exec(select(Folder).where(Folder.parent_id == folder_id)).all()
@@ -35,6 +28,15 @@ async def get_folder_contents(folder_id: int, session: SessionDep):
         "files": files,
         "subfolders": subfolders
     }
+
+@router.get("/folders/{owner_id}/{name}")
+async def find_folder(owner_id: int, name: str, session: SessionDep):
+    result = session.exec(select(Folder).where(Folder.owner_id == owner_id, Folder.name == name)).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Folder not found")
+    return result
+
+
 @router.post("/folders/{folder_id}/upload")
 async def upload_task(folder_id: int, files: list[UploadFile], session: SessionDep):
     folder = session.get(Folder, folder_id)
