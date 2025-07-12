@@ -2,7 +2,7 @@ import os
 from fastapi import APIRouter, HTTPException, UploadFile
 from sqlmodel import select
 from pathlib import Path
-from database import SessionDep
+from database import SessionDep, supabase, BUCKET_NAME
 from schemas import CreateFolder
 from models import Folder, File
 
@@ -36,32 +36,29 @@ async def get_folder_contents(folder_id: int, session: SessionDep):
         "files": files,
         "subfolders": subfolders
     }
-
 @router.post("/folders/{folder_id}/upload")
 async def upload_task(folder_id: int, files: list[UploadFile], session: SessionDep):
     folder = session.get(Folder, folder_id)
     if not folder:
         raise HTTPException(status_code=404, detail="Папка не найдена")
-    
-    base_folder_path = Path.cwd() / "uploads"
-    folder_path = base_folder_path / str(folder_id)
-    folder_path.mkdir(parents=True, exist_ok=True)
 
     for file in files:
-        file_location = os.path.join(folder_path, file.filename)
-        
-        with open(file_location, "wb") as f:
-            content = await file.read()
-            f.write(content)
-        
+        content = await file.read()
+        file_key = f"{folder_id}/{file.filename}"
+
+        res = supabase.storage.from_(BUCKET_NAME).upload(file_key, content)
+        if res.get("error"):
+            raise HTTPException(status_code=500, detail=f"Ошибка загрузки файла: {res['error']['message']}")
+
         new_file = File(
-            path=file_location,
+            path=file_key,
             name=file.filename,
             folder_id=folder_id
         )
         session.add(new_file)
         session.commit()
         session.refresh(new_file)
+
     return {"ok": True}
 
 @router.delete("/files/{file_id}")
@@ -70,14 +67,15 @@ async def delete_file(file_id: int, session: SessionDep):
     if not file:
         raise HTTPException(status_code=404, detail="Файл не найден")
 
-    if file.path and os.path.exists(file.path):
-        os.remove(file.path)
+    res = supabase.storage.from_(BUCKET_NAME).remove([file.path])
+    if res.get("error"):
+        raise HTTPException(status_code=500, detail=f"Ошибка удаления файла: {res['error']['message']}")
 
     session.delete(file)
     session.commit()
     return {"ok": True}
 
-#Не удаляет на сервере
+
 @router.delete("/folders/{folder_id}")
 async def delete_folder(folder_id: int, session: SessionDep):
     folder = session.get(Folder, folder_id)
@@ -88,11 +86,15 @@ async def delete_folder(folder_id: int, session: SessionDep):
         subfolders = session.exec(select(Folder).where(Folder.parent_id == f.id)).all()
         for sub in subfolders:
             delete_folder_recursive(sub)
+
         files = session.exec(select(File).where(File.folder_id == f.id)).all()
         for file in files:
+            res = supabase.storage.from_(BUCKET_NAME).remove([file.path])
+            if res.get("error"):
+                raise HTTPException(status_code=500, detail=f"Ошибка удаления файла: {res['error']['message']}")
             session.delete(file)
         session.delete(f)
-        
+
     delete_folder_recursive(folder)
     session.commit()
     return {"ok": True}

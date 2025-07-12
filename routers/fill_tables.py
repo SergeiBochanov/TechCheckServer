@@ -1,10 +1,8 @@
-import os
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException
 from sqlmodel import select
-from pathlib import Path
 from database import SessionDep
-from schemas import CreateFolder, AddItemName
-from models import Folder, File, Subject, Group
+from schemas import AddItemName
+from models import Subject, Group
 
 router = APIRouter()
 

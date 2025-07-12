@@ -1,7 +1,6 @@
 from fastapi import HTTPException, APIRouter
-from fastapi.responses import FileResponse
 from sqlmodel import select
-from database import SessionDep
+from database import SessionDep, supabase, BUCKET_NAME
 from schemas import CreateRoom
 from models import Room, User, UserRole, Attendance, File
 from auth import generate_room_code
@@ -64,7 +63,10 @@ async def join_room(code: str, user_id: int, session: SessionDep):
     if not assigned_path:
         raise HTTPException(status_code=500, detail="Не удалось назначить вариант")
     
-    return {"ok": True, "path": f"/uploads/{room.folder_id}/{Path(assigned_path).name}"}
+    relative_path = Path(assigned_path).relative_to(Path.cwd() / "uploads")
+    signed_url = supabase.storage.from_(BUCKET_NAME).create_signed_url(str(relative_path), 600)
+
+    return {"ok": True, "download_url": signed_url["signedUrl"]}
 
 @router.delete("/rooms/{room_id}")
 async def delete_room(code: str, session: SessionDep):
