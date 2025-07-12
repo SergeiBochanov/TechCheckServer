@@ -1,10 +1,9 @@
-import os
 from fastapi import APIRouter, HTTPException, UploadFile
 from sqlmodel import select
-from pathlib import Path
 from database import SessionDep, supabase, BUCKET_NAME
 from schemas import CreateFolder
 from models import Folder, File
+from storage3.exceptions import StorageApiError
 
 router = APIRouter()
 
@@ -46,9 +45,11 @@ async def upload_task(folder_id: int, files: list[UploadFile], session: SessionD
         content = await file.read()
         file_key = f"{folder_id}/{file.filename}"
 
-        res = supabase.storage.from_(BUCKET_NAME).upload(file_key, content)
-        if res.get("error"):
-            raise HTTPException(status_code=500, detail=f"Ошибка загрузки файла: {res['error']['message']}")
+        try:
+            res = supabase.storage.from_(BUCKET_NAME).upload(file_key, content)
+        except StorageApiError:
+            raise HTTPException(status_code=400, detail="Ошибка Supabase Storage")
+
 
         new_file = File(
             path=file_key,
@@ -67,9 +68,10 @@ async def delete_file(file_id: int, session: SessionDep):
     if not file:
         raise HTTPException(status_code=404, detail="Файл не найден")
 
-    res = supabase.storage.from_(BUCKET_NAME).remove([file.path])
-    if res.get("error"):
-        raise HTTPException(status_code=500, detail=f"Ошибка удаления файла: {res['error']['message']}")
+    try:
+        res = supabase.storage.from_(BUCKET_NAME).remove([file.path])
+    except StorageApiError:
+        raise HTTPException(status_code=400, detail="Ошибка Supabase Storage")
 
     session.delete(file)
     session.commit()
@@ -89,9 +91,10 @@ async def delete_folder(folder_id: int, session: SessionDep):
 
         files = session.exec(select(File).where(File.folder_id == f.id)).all()
         for file in files:
-            res = supabase.storage.from_(BUCKET_NAME).remove([file.path])
-            if res.get("error"):
-                raise HTTPException(status_code=500, detail=f"Ошибка удаления файла: {res['error']['message']}")
+            try:
+                res = supabase.storage.from_(BUCKET_NAME).remove([file.path])
+            except StorageApiError:
+                raise HTTPException(status_code=400, detail="Ошибка Supabase Storage")
             session.delete(file)
         session.delete(f)
 
