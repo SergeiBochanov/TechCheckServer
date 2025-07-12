@@ -18,6 +18,7 @@ class User(SQLModel, table=True):
     attendances: List["Attendance"] = Relationship(back_populates="user")
     rooms: List["Room"] = Relationship(back_populates="user")
     folders: List["Folder"] = Relationship(back_populates="owner")
+    assignments: List["TaskAssignment"] = Relationship(back_populates="user")
 
 class Subject(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -74,3 +75,13 @@ class Room(SQLModel, table=True):
     folder: Folder = Relationship(back_populates="rooms")
     subject: Subject = Relationship(back_populates="rooms")
     user: User = Relationship(back_populates="rooms")
+    assignments: List["TaskAssignment"] = Relationship(back_populates="room")
+
+class TaskAssignment(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    room_id: int = Field(foreign_key="room.id")
+    user_id: int = Field(foreign_key="user.id")
+    file_path: str
+
+    room: Room = Relationship(back_populates="assignments")
+    user: User = Relationship(back_populates="assignments")

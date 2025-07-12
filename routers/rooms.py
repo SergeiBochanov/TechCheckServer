@@ -2,7 +2,7 @@ from fastapi import HTTPException, APIRouter
 from sqlmodel import select
 from database import SessionDep, supabase, BUCKET_NAME
 from schemas import CreateRoom
-from models import Room, User, UserRole, Attendance, File
+from models import Room, User, UserRole, Attendance, File, TaskAssignment
 from auth import generate_room_code
 from datetime import date
 from assign_variants import assign_tasks
@@ -50,6 +50,13 @@ async def join_room(code: str, user_id: int, session: SessionDep):
     )).first()
     if not user_attendance:
         raise HTTPException(status_code=403, detail="Вы не зарегистрированы на этом занятии")
+    
+    current_assignments = session.exec(select(TaskAssignment).where(TaskAssignment.room_id == room.id)).all()
+    assignment = {a.user_id: a.file_path for a in current_assignments}
+
+    user_ids_in_attendance = {a.user_id for a in attendances}
+    assigned_user_ids = set(assignment.keys())
+    new_user_ids = user_ids_in_attendance - assigned_user_ids
 
     files = session.exec(select(File).where(File.folder_id == room.folder_id)).all()
     if not files:
@@ -57,7 +64,14 @@ async def join_room(code: str, user_id: int, session: SessionDep):
 
     file_paths = [file.path for file in files]
 
-    assignment = assign_tasks(attendances, file_paths)
+    new_assignments = assign_tasks(attendances, file_paths, existing_assignment=assignment, to_assign=new_user_ids)
+    assignment.update(new_assignments)
+
+    for uid in new_user_ids:
+        new_assign = TaskAssignment(room_id=room.id, user_id=uid, file_path=assignment[uid])
+        session.add(new_assign)
+    session.commit()
+
     assigned_path = assignment.get(user_id)
 
     if not assigned_path:

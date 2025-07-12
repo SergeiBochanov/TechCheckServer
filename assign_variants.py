@@ -1,4 +1,4 @@
-from models import Attendance
+from models import Attendance, TaskAssignment
 import random
 
 def build_adjacency_list(attendances: list[Attendance]):
@@ -21,13 +21,16 @@ def build_adjacency_list(attendances: list[Attendance]):
     return adj_list
 
 #Нужна интеграция с расписанием ОмГТУ, по идее
-def assign_tasks(attendances: list[Attendance], files: list[str]):
+def assign_tasks(attendances: list[Attendance], files: list[str], existing_assignment: dict[int, str] = None, to_assign: set[int] = None):
+    if existing_assignment is None: existing_assignment = {}
+    if to_assign is None: to_assign = set()
+
     adj_list = build_adjacency_list(attendances)
 
-    user_ids = [a.user_id for a in attendances]
+    user_ids = [a.user_id for a in attendances if a.user_id in to_assign]
     random.shuffle(user_ids)
 
-    assignment = {}
+    assignment = dict(existing_assignment)
 
     def backtrack(user_index):
         if user_index == len(user_ids):
@@ -51,5 +54,4 @@ def assign_tasks(attendances: list[Attendance], files: list[str]):
     if not success:
         for user_id in user_ids:
             assignment[user_id] = random.choice(files)
-
-    return assignment
+    return {uid: assignment[uid] for uid in user_ids}
