@@ -63,8 +63,7 @@ async def join_room(code: str, user_id: int, session: SessionDep):
     if not assigned_path:
         raise HTTPException(status_code=500, detail="Не удалось назначить вариант")
     
-    relative_path = Path(assigned_path).relative_to(Path.cwd() / "uploads")
-    signed_url = supabase.storage.from_(BUCKET_NAME).create_signed_url(str(relative_path), 600)
+    signed_url = supabase.storage.from_(BUCKET_NAME).create_signed_url(assigned_path, 600)
 
     return {"ok": True, "download_url": signed_url["signedUrl"]}
 
