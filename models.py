@@ -4,6 +4,13 @@ from pydantic import EmailStr
 from datetime import date
 from enum import Enum
 
+class Group(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+
+    attendances: List["Attendance"] = Relationship(back_populates="group")
+    users: List["User"] = Relationship(back_populates="group")
+
 class UserRole(str, Enum):
     student = "student"
     teacher = "teacher"
@@ -14,11 +21,13 @@ class User(SQLModel, table=True):
     hashed_password: str
     fio: str
     role: UserRole
+    group_id: int | None = Field(foreign_key="group.id")
 
     attendances: List["Attendance"] = Relationship(back_populates="user")
     rooms: List["Room"] = Relationship(back_populates="user")
     folders: List["Folder"] = Relationship(back_populates="owner")
     assignments: List["TaskAssignment"] = Relationship(back_populates="user")
+    group: Group = Relationship(back_populates="users")
 
 class Subject(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -26,12 +35,6 @@ class Subject(SQLModel, table=True):
 
     attendances: List["Attendance"] = Relationship(back_populates="subject")
     rooms: List["Room"] = Relationship(back_populates="subject")
-
-class Group(SQLModel, table=True):
-    id: int | None = Field(default=None, primary_key=True)
-    name: str
-
-    attendances: List["Attendance"] = Relationship(back_populates="group")
 
 class Attendance(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)

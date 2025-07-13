@@ -2,7 +2,7 @@ from fastapi import HTTPException, APIRouter
 from sqlmodel import select
 from database import SessionDep
 from schemas import UserRegister, UserLogin
-from models import User
+from models import User, Group
 from auth import hash_password, verify_password
 
 router = APIRouter()
@@ -29,4 +29,16 @@ async def login(user: UserLogin, session: SessionDep):
     db_user = session.exec(select(User).where(User.email == user.email)).first()
     if not db_user or not verify_password(user.password, db_user.hashed_password):
         raise HTTPException(status_code=401, detail="Неверный логин или пароль")
+    return {"ok": True}
+
+@router.post("/set_group/{user_id}/{group_name}")
+async def set_group(user_id: int, group_name: str, session: SessionDep):
+    group = session.exec(select(Group).where(Group.name == group_name)).first()
+    if not group:
+        raise HTTPException(status_code=404, detail="Такой группы нет")
+    user = session.exec(select(User).where(User.id == user_id)).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+    user.group_id = group.id
+    session.commit()
     return {"ok": True}
