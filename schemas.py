@@ -7,6 +7,7 @@ class UserRegister(BaseModel):
     password: str
     fio: str
     role: UserRole
+    group_id: int | None
 
 class UserLogin(BaseModel):
     email: EmailStr

@@ -17,7 +17,8 @@ async def register(user: UserRegister, session: SessionDep):
         email=user.email,
         hashed_password=hashed_password,
         fio=user.fio,
-        role = user.role
+        role = user.role,
+        group_id = user.group_id
     )
     session.add(new_user)
     session.commit()
