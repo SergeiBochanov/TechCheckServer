@@ -38,3 +38,13 @@ async def add_group(group: AddItemName, session: SessionDep):
     session.commit()
     session.refresh(new_group)
     return new_group
+
+@router.get("/groups_list")
+async def groups_list(session: SessionDep):
+    groups = session.exec(select(Group)).all()
+    return [group.name for group in groups]
+
+@router.get("/subjects_list")
+async def subjects_list(session: SessionDep):
+    subjects = session.exec(select(Subject)).all()
+    return [subject.name for subject in subjects]
