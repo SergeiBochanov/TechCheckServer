@@ -30,7 +30,7 @@ async def login(user: UserLogin, session: SessionDep):
     db_user = session.exec(select(User).where(User.email == user.email)).first()
     if not db_user or not verify_password(user.password, db_user.hashed_password):
         raise HTTPException(status_code=401, detail="Неверный логин или пароль")
-    return {"ok": True}
+    return {"ok": True, "user": db_user}
 
 @router.post("/set_group/{user_id}/{group_name}")
 async def set_group(user_id: int, group_name: str, session: SessionDep):
