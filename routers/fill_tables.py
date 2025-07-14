@@ -48,3 +48,10 @@ async def groups_list(session: SessionDep):
 async def subjects_list(session: SessionDep):
     subjects = session.exec(select(Subject)).all()
     return [subject.name for subject in subjects]
+
+@router.get("/get_group/{group_id}")
+async def get_group(group_id: int, session: SessionDep):
+    group = session.get(Group, group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
+    return group
