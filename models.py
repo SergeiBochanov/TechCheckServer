@@ -33,7 +33,6 @@ class Subject(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str
 
-    attendances: List["Attendance"] = Relationship(back_populates="subject")
     rooms: List["Room"] = Relationship(back_populates="subject")
     folders: List["Folder"] = Relationship(back_populates="subject")
 
