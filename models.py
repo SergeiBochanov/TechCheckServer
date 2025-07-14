@@ -35,6 +35,7 @@ class Subject(SQLModel, table=True):
 
     attendances: List["Attendance"] = Relationship(back_populates="subject")
     rooms: List["Room"] = Relationship(back_populates="subject")
+    folders: List["Folder"] = Relationship(back_populates="subject")
 
 class Attendance(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -52,12 +53,14 @@ class Attendance(SQLModel, table=True):
 class Folder(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str
-    parent_id: int | None = Field(default=None, foreign_key="folder.id")
+    subject_id: int | None = Field(foreign_key="subject.id")
+    theme_id: int | None = Field(default=None, foreign_key="folder.id")
     owner_id: int | None = Field(default=None, foreign_key="user.id")
 
     files: List["File"] = Relationship(back_populates="folder")
     rooms: List["Room"] = Relationship(back_populates="folder")
     owner: User = Relationship(back_populates="folders")
+    subject: Subject = Relationship(back_populates="folders")
 
 class File(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)

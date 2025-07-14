@@ -29,7 +29,8 @@ class CreateRoom(BaseModel):
 
 class CreateFolder(BaseModel):
     name: str
-    parent_id: int | None = None
+    subject_id: int
+    theme_id: int | None = None
     owner_id: int | None = None
 
 class AddItemName(BaseModel):
