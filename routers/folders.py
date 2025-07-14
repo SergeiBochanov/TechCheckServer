@@ -39,9 +39,7 @@ async def find_folder(owner_id: int, name: str, session: SessionDep):
 
 @router.post("/folders/{owner_id}/{name}/upload")
 async def upload_task(name: str, owner_id: int, files: list[UploadFile], session: SessionDep):
-    folder = session.exec(
-        select(Folder).where(Folder.owner_id == owner_id, Folder.name == name)
-    ).first()
+    folder = session.exec(select(Folder).where(Folder.owner_id == owner_id, Folder.name == name)).first()
     if not folder:
         raise HTTPException(status_code=404, detail="Папка не найдена")
 

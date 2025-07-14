@@ -1,7 +1,7 @@
 from typing import List
 from sqlmodel import SQLModel, Field, Relationship
 from pydantic import EmailStr
-from datetime import date
+from datetime import datetime
 from enum import Enum
 
 class Group(SQLModel, table=True):
@@ -39,14 +39,12 @@ class Subject(SQLModel, table=True):
 
 class Attendance(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
-    subject_id: int = Field(foreign_key="subject.id")
-    date: date
+    datetime: datetime
     group_id: int = Field(foreign_key="group.id")
     user_id: int = Field(foreign_key= "user.id")
     row_number: int
     seat_number: int
 
-    subject: Subject = Relationship(back_populates="attendances")
     group: Group = Relationship(back_populates="attendances")
     user: User = Relationship(back_populates="attendances")
 

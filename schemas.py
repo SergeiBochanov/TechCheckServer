@@ -1,5 +1,5 @@
 from pydantic import EmailStr, BaseModel
-from datetime import date
+from datetime import datetime
 from models import UserRole
 
 class UserRegister(BaseModel):
@@ -14,8 +14,7 @@ class UserLogin(BaseModel):
     password: str
 
 class AttendanceData(BaseModel):
-    subject_id: int
-    date: date
+    datetime: datetime
     group_id: int
     user_id: int
     row_number: int
