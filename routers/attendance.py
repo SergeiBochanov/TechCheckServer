@@ -14,17 +14,17 @@ async def attend(data: AttendanceData, session: SessionDep):
         Attendance.user_id == data.user_id,
         Attendance.datetime == data.datetime
     )).first()
-    if existing_attendance:
-        raise HTTPException(status_code=400, detail="Этот пользователь уже отмечен")
+    # if existing_attendance:
+    #     raise HTTPException(status_code=400, detail="Этот пользователь уже отмечен")
     
-    seat_taken = session.exec(select(Attendance).where(
-        Attendance.row_number == data.row_number,
-        Attendance.seat_number == data.seat_number,
-        Attendance.datetime == data.datetime,
-        Attendance.group_id == data.group_id
-    )).first()
-    if seat_taken:
-        raise HTTPException(status_code=400, detail="Это место уже занято")
+    # seat_taken = session.exec(select(Attendance).where(
+    #     Attendance.row_number == data.row_number,
+    #     Attendance.seat_number == data.seat_number,
+    #     Attendance.datetime == data.datetime,
+    #     Attendance.group_id == data.group_id
+    # )).first()
+    # if seat_taken:
+    #     raise HTTPException(status_code=400, detail="Это место уже занято")
 
     new_attendance = Attendance(
         datetime=data.datetime,
