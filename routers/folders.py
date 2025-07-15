@@ -22,12 +22,8 @@ async def get_folder_contents(folder_id: int, session: SessionDep):
         raise HTTPException(status_code=404, detail="Folder not found")
 
     files = session.exec(select(File).where(File.folder_id == folder_id)).all()
-    subfolders = session.exec(select(Folder).where(Folder.parent_id == folder_id)).all()
 
-    return {
-        "files": files,
-        "subfolders": subfolders
-    }
+    return files
 
 @router.get("/folders/{owner_id}/{name}")
 async def find_folder(owner_id: int, name: str, session: SessionDep):
