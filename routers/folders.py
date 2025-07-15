@@ -104,5 +104,5 @@ async def delete_folder(folder_id: int, session: SessionDep):
 
 @router.get("/get_folders/{owner_id}")
 async def get_folders(owner_id: int, session: SessionDep):
-    folders = session.exec(select(Folder).where(Folder.owner_id == owner_id)).all()
+    folders = session.exec(select(Folder).where(Folder.owner_id == owner_id, Folder.theme_id == None)).all()
     return folders
