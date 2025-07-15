@@ -55,3 +55,10 @@ async def get_group(group_id: int, session: SessionDep):
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
     return group
+
+@router.get("/get_subject/{subject_id}")
+async def get_group(subject_id: int, session: SessionDep):
+    subject = session.get(Subject, subject_id)
+    if not subject:
+        raise HTTPException(status_code=404, detail="Subject not found")
+    return subject
