@@ -91,21 +91,15 @@ async def delete_folder(folder_id: int, session: SessionDep):
     if not folder:
         raise HTTPException(status_code=404, detail="Папка не найдена")
 
-    def delete_folder_recursive(f: Folder):
-        subfolders = session.exec(select(Folder).where(Folder.parent_id == f.id)).all()
-        for sub in subfolders:
-            delete_folder_recursive(sub)
+    files = session.exec(select(File).where(File.folder_id == folder.id)).all()
+    for file in files:
+        try:
+            res = supabase.storage.from_(BUCKET_NAME).remove([file.path])
+        except StorageApiError:
+            raise HTTPException(status_code=400, detail="Ошибка Supabase Storage")
+        session.delete(file)
+    session.delete(folder)
 
-        files = session.exec(select(File).where(File.folder_id == f.id)).all()
-        for file in files:
-            try:
-                res = supabase.storage.from_(BUCKET_NAME).remove([file.path])
-            except StorageApiError:
-                raise HTTPException(status_code=400, detail="Ошибка Supabase Storage")
-            session.delete(file)
-        session.delete(f)
-
-    delete_folder_recursive(folder)
     session.commit()
     return {"ok": True}
 
