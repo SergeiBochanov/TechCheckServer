@@ -9,6 +9,9 @@ router = APIRouter()
 
 @router.post("/folders/create")
 async def create_folder(folder: CreateFolder, session: SessionDep):
+    is_existing = session.exec(select(Folder).where(Folder.owner_id == folder.owner_id, Folder.name == folder.name)).first()
+    if is_existing:
+        raise HTTPException(status_code=409, detail="Folder already exists")
     folder = Folder(name=folder.name, subject_id=folder.subject_id, theme_id=folder.theme_id, owner_id=folder.owner_id)
     session.add(folder)
     session.commit()
