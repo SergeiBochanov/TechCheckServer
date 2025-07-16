@@ -1,9 +1,12 @@
 from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
 from sqlmodel import select
 from database import SessionDep, supabase, BUCKET_NAME
 from schemas import CreateFolder
 from models import Folder, File, Subject
 from storage3.exceptions import StorageApiError
+import zipfile
+import io
 
 router = APIRouter()
 
@@ -113,3 +116,25 @@ async def get_folder_contents(owner_id: int, subj_name: str, session: SessionDep
         raise HTTPException(status_code=404, detail="Предмет не найден")
     folders = session.exec(select(Folder).where(Folder.subject_id == subject.id, Folder.owner_id == owner_id, Folder.theme_id == None)).all()
     return folders
+
+@router.get("/download_folder/{folder_id}")
+async def download_folder(folder_id: int, session: SessionDep):
+    files = session.exec(select(File).where(File.folder_id == folder_id)).all()
+    if not files:
+        raise HTTPException(404, "Файлы не найдены")
+
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+        for file in files:
+            try:
+                file_content = supabase.storage.from_(BUCKET_NAME).download(file.path)
+                zip_file.writestr(file.name, file_content)
+            except:
+                continue
+
+    zip_buffer.seek(0)
+    return StreamingResponse(
+        zip_buffer,
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename=solutions_{folder_id}.zip"}
+    )
