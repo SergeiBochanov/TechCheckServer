@@ -21,6 +21,14 @@ async def create_folder(folder: CreateFolder, session: SessionDep):
     session.refresh(folder)
     return folder
 
+@router.get("/folder/get/{folder_id}")
+async def get_folder_contents(folder_id: int, session: SessionDep):
+    folder = session.exec(select(Folder).where(Folder.id == folder_id)).first()
+    if not folder:
+        raise HTTPException(status_code=404, detail="Папка не найдена")
+
+    return folder
+
 @router.get("/folders/contents/{folder_id}")
 async def get_folder_contents(folder_id: int, session: SessionDep):
     folder = session.exec(select(Folder).where(Folder.id == folder_id)).first()
