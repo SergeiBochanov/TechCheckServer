@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from sqlmodel import select
 from database import SessionDep, supabase, BUCKET_NAME
 from schemas import CreateFolder
-from models import Folder, File
+from models import Folder, File, Subject
 from storage3.exceptions import StorageApiError
 
 router = APIRouter()
@@ -11,7 +11,7 @@ router = APIRouter()
 async def create_folder(folder: CreateFolder, session: SessionDep):
     is_existing = session.exec(select(Folder).where(Folder.owner_id == folder.owner_id, Folder.name == folder.name)).first()
     if is_existing:
-        raise HTTPException(status_code=409, detail="Folder already exists")
+        raise HTTPException(status_code=409, detail="Папка уже существует")
     folder = Folder(name=folder.name, subject_id=folder.subject_id, theme_id=folder.theme_id, owner_id=folder.owner_id)
     session.add(folder)
     session.commit()
@@ -22,17 +22,16 @@ async def create_folder(folder: CreateFolder, session: SessionDep):
 async def get_folder_contents(folder_id: int, session: SessionDep):
     folder = session.exec(select(Folder).where(Folder.id == folder_id)).first()
     if not folder:
-        raise HTTPException(status_code=404, detail="Folder not found")
+        raise HTTPException(status_code=404, detail="Папка не найдена")
 
     files = session.exec(select(File).where(File.folder_id == folder_id)).all()
-
     return files
 
 @router.get("/folders/{owner_id}/{name}")
 async def find_folder(owner_id: int, name: str, session: SessionDep):
     result = session.exec(select(Folder).where(Folder.owner_id == owner_id, Folder.name == name)).first()
     if not result:
-        raise HTTPException(status_code=404, detail="Folder not found")
+        raise HTTPException(status_code=404, detail="Папка не найдена")
     return result
 
 
@@ -105,4 +104,12 @@ async def delete_folder(folder_id: int, session: SessionDep):
 @router.get("/get_folders/{owner_id}")
 async def get_folders(owner_id: int, session: SessionDep):
     folders = session.exec(select(Folder).where(Folder.owner_id == owner_id, Folder.theme_id == None)).all()
+    return folders
+
+@router.get("/subject/folders/{owner_id}/{subj_name}")
+async def get_folder_contents(owner_id: int, subj_name: str, session: SessionDep):
+    subject = session.exec(select(Subject).where(Subject.name == subj_name)).first()
+    if not subject:
+        raise HTTPException(status_code=404, detail="Предмет не найден")
+    folders = session.exec(select(Folder).where(Folder.subject_id == subject.id, Folder.owner_id == owner_id, Folder.theme_id == None)).all()
     return folders
