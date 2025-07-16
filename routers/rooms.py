@@ -89,3 +89,10 @@ async def delete_room(code: str, session: SessionDep):
     session.delete(room)
     session.commit()
     return {"ok": True}
+
+@router.get("/rooms/get/{code}")
+async def get_room(code: str, session: SessionDep):
+    room = session.exec(select(Room).where(Room.code == code)).first()
+    if not room:
+        raise HTTPException(status_code=404, detail="Комната не найдена")
+    return room
