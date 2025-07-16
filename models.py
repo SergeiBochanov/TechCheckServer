@@ -73,6 +73,7 @@ class Room(SQLModel, table=True):
     folder_id: int = Field(foreign_key="folder.id")
     subject_id: int = Field(foreign_key="subject.id")
     user_id: int = Field(foreign_key="user.id")
+    creation_time: datetime
     exam_duration: int
 
     folder: Folder = Relationship(back_populates="rooms")
